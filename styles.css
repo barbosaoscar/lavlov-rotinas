@@ -192,3 +192,6 @@ thead th{border-top:0;background:var(--bg);font-size:.8rem;text-transform:upperc
   th,td{padding:4px 6px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#aviso-versao{position:fixed;top:0;left:0;right:0;z-index:40;background:var(--brand);color:#fff;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px 16px;font-weight:800;font-size:1.05rem;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+#aviso-versao button{background:#fff;color:var(--brand-dark);border:0;border-radius:12px;padding:10px 18px;font-weight:800;font-size:1rem}

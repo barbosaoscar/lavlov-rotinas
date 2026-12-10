@@ -423,7 +423,7 @@ function moreModal(tid) {
   const T = today();
   const dateField = st.modo === "fixo"
     ? '<div class="field"><label for="m-ref">Qual dia</label><select id="m-ref">' + st.pend.slice().reverse().map((d, i) => '<option value="' + d + '"' + (i === 0 ? " selected" : "") + '>' + (d === T ? "Hoje" : esc(DIAS[dow(d)])) + " (" + fmtD(d) + ')</option>').join("") + '</select>' +
-      (st.pend.length > 1 ? '<p class="hint">Escolhendo o dia mais recente, os dias anteriores ficam como não feitos. Escolhendo um dia anterior, os outros continuam pendentes.</p>' : "") + '</div>'
+      (st.pend.length > 1 ? '<p class="hint">Os dias pendentes anteriores ao dia escolhido ficam registrados como não feitos. Os dias depois dele continuam pendentes.</p>' : "") + '</div>'
     : '<div class="field"><label for="m-date">Dia em que foi feito</label><input type="date" id="m-date" value="' + T + '" max="' + T + '"></div>';
   openModal('<div class="modal-bg"><form class="modal" id="f-more" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">' + esc(r.titulo) + '</h2>' +
     '<p class="muted" style="margin:0">' + esc(tarefaLabel(t)) + " · " + esc(stateText(t, st)) + '</p>' +
@@ -988,6 +988,34 @@ async function start() {
   if (S.op) await refresh();
 }
 setInterval(() => { if (S.op && !S.modalOpen && !busy && S.view === "hoje") refresh(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (S.op && !S.modalOpen && !busy) refresh(); checarVersao(); } });
+
+/* ---------------- aviso de versão nova ----------------
+   Ao publicar uma mudança no site, troque o número em version.json (e o ?v= no index.html).
+   Quem estiver com o site aberto vê um aviso para atualizar; a tela "Toque para entrar" atualiza sozinha. */
+let versaoAtual = null, avisoVersao = false;
+async function checarVersao() {
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const v = (await r.json()).versao;
+    if (!versaoAtual) { versaoAtual = v; return; }
+    if (v && v !== versaoAtual) mostrarAvisoVersao(v);
+  } catch (e) {}
+}
+function recarregar(v) { location.replace(location.pathname + "?v=" + encodeURIComponent(v || Date.now()) + location.hash); }
+function mostrarAvisoVersao(v) {
+  if (!S.op && !S.modalOpen) return recarregar(v);   // ninguém usando: atualiza direto
+  if (avisoVersao) return;
+  avisoVersao = true;
+  const b = document.createElement("div");
+  b.id = "aviso-versao";
+  b.innerHTML = '<span>🔄 Há uma versão nova do sistema.</span><button>Atualizar agora</button>';
+  b.querySelector("button").onclick = () => recarregar(v);
+  document.body.appendChild(b);
+}
+checarVersao();
+setInterval(checarVersao, 120000);
 if (!window.CONFIG || /SEU-PROJETO/.test(window.CONFIG.SUPABASE_URL)) {
   $app.innerHTML = '<div class="center-screen"><img src="logo.png" class="logo-big" alt="Lav & Lov"><p class="err">Falta configurar o arquivo config.js com os dados do Supabase (passo 3 do guia).</p></div>';
 } else start();
